@@ -21,7 +21,8 @@
       --bg: #FDF0F3;
       --card: #FFFFFF;
       --primary: #E56B86;
-      --primary-dark: #D15672;
+      --primary-dark: #D84B79;
+      --pink-soft: #FFB3C6;
       --border: #F3D1D8;
       --text: #4A3B32;
       --muted: #8D7B74;
@@ -42,7 +43,7 @@
       background-color: var(--bg);
       color: var(--text);
       padding-top: env(safe-area-inset-top);
-      padding-bottom: calc(74px + env(safe-area-inset-bottom));
+      padding-bottom: calc(78px + env(safe-area-inset-bottom));
     }
 
     .container {
@@ -65,6 +66,19 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .topbar-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: cover;
     }
 
     .topbar-title {
@@ -103,7 +117,8 @@
     input[type="text"],
     input[type="email"],
     input[type="password"],
-    input[type="number"] {
+    input[type="number"],
+    textarea {
       width: 100%;
       padding: 11px 12px;
       border: 1px solid var(--border);
@@ -113,9 +128,10 @@
       font-size: 15px;
       margin-bottom: 12px;
       outline: none;
+      resize: vertical;
     }
 
-    input:focus {
+    input:focus, textarea:focus {
       border-color: var(--primary);
       background: #FFFFFF;
     }
@@ -134,6 +150,12 @@
 
     .btn-primary {
       background: var(--primary);
+      color: #FFFFFF;
+      width: 100%;
+    }
+
+    .btn-pink-soft {
+      background: var(--pink-soft);
       color: #FFFFFF;
       width: 100%;
     }
@@ -324,6 +346,40 @@
       opacity: 0.6;
     }
 
+    /* Marketing */
+    .mkt-preview-wrap {
+      position: relative;
+      margin: 12px 0;
+      text-align: center;
+    }
+
+    .mkt-preview-img {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid #FF7BA3;
+    }
+
+    /* Academia (Videos responsivos) */
+    .video-frame-wrap {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000000;
+      margin-top: 8px;
+    }
+
+    .video-frame-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
     /* Switch toggle */
     .switch-row {
       display: flex;
@@ -366,7 +422,7 @@
     input:checked + .slider { background-color: var(--primary); }
     input:checked + .slider:before { transform: translateX(22px); }
 
-    /* Barra inferior de navegación */
+    /* Barra inferior de navegación (hasta 5 pestañas) */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -375,16 +431,17 @@
       background: var(--card);
       border-top: 1px solid var(--border);
       display: flex;
-      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
       z-index: 30;
     }
 
     .nav-btn {
       flex: 1;
+      min-width: 0;
       background: transparent;
       color: var(--muted);
-      font-size: 12px;
-      padding: 6px 4px;
+      font-size: 11px;
+      padding: 5px 2px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -431,11 +488,11 @@
 <body>
 
   <!-- PANTALLA DE LOGIN -->
-  <div id="view-login" class="container" style="padding-top: 36px;">
+  <div id="view-login" class="container" style="padding-top: 32px;">
     <div class="card" style="text-align: center;">
-      <div style="font-size: 36px; margin-bottom: 6px;">☕</div>
+      <img src="./icon-192.png" alt="Hideki Coffee" style="width: 68px; height: 68px; border-radius: 16px; margin-bottom: 8px;" onerror="this.style.display='none'" />
       <h2 style="color: var(--primary); margin-bottom: 4px;">Hideki Coffee</h2>
-      <p style="font-size: 13px; color: var(--muted); margin: 0 0 18px 0;">Sistema Interno de Turnos e Inventario</p>
+      <p style="font-size: 13px; color: var(--muted); margin: 0 0 18px 0;">Sistema Interno de Gestión</p>
 
       <div style="text-align: left;">
         <label>Correo electrónico</label>
@@ -475,9 +532,12 @@
   <!-- APLICACIÓN PRINCIPAL -->
   <div id="view-app" class="hidden">
     <div class="topbar">
-      <div>
-        <div class="topbar-title">Hideki Coffee</div>
-        <div class="topbar-user" id="header-user-info">Conectado</div>
+      <div class="topbar-left">
+        <img src="./icon-192.png" alt="Logo" class="topbar-logo" onerror="this.style.display='none'" />
+        <div>
+          <div class="topbar-title">Hideki Coffee</div>
+          <div class="topbar-user" id="header-user-info">Conectado</div>
+        </div>
       </div>
       <button class="btn-secondary btn-sm" onclick="cerrarSesion(false)">Salir</button>
     </div>
@@ -529,7 +589,61 @@
       </div>
     </div>
 
-    <!-- MÓDULO 3: GESTIONAR EQUIPO (SOLO ADMIN / SUPERADMIN) -->
+    <!-- MÓDULO 3: MARKETING -->
+    <div id="tab-marketing" class="container hidden">
+      <div class="card" style="text-align: center;">
+        <h2 style="color: var(--primary-dark); font-size: 22px; margin-bottom: 6px;">📱 Lanzar Promoción</h2>
+        <p style="font-size: 13px; color: var(--muted); margin: 0 0 16px 0;">
+          Sube una foto del producto y compártela en las redes sociales de Hideki Coffee.
+        </p>
+
+        <input type="file" id="mkt-foto-input" accept="image/*" class="hidden" onchange="previsualizarFotoMarketing(event)" />
+
+        <button class="btn-pink-soft" style="border-radius: 14px;" onclick="document.getElementById('mkt-foto-input').click()">
+          📷 Seleccionar Foto
+        </button>
+
+        <div id="mkt-preview-container" class="mkt-preview-wrap hidden">
+          <img id="mkt-preview-img" class="mkt-preview-img" alt="Vista previa promoción" />
+          <button class="btn-danger btn-sm" style="margin-top: 8px;" onclick="quitarFotoMarketing()">Quitar foto</button>
+        </div>
+
+        <div style="text-align: left; margin-top: 14px;">
+          <label>Texto de la publicación</label>
+          <textarea id="mkt-texto" rows="4" style="border: 2px solid #FF7BA3; border-radius: 14px;" placeholder="Ej: ¡Hoy 2x1 en lattes! Ven a visitarnos..."></textarea>
+        </div>
+
+        <button class="btn-primary" style="background: var(--primary-dark); border-radius: 22px; padding: 13px;" onclick="compartirPromocion()">
+          Compartir en Redes 🚀
+        </button>
+      </div>
+    </div>
+
+    <!-- MÓDULO 4: ACADEMIA (CAPACITACIÓN) -->
+    <div id="tab-academia" class="container hidden">
+      <div style="text-align: center; margin-bottom: 14px;">
+        <h2 style="color: var(--primary-dark); font-size: 22px; margin-bottom: 4px;">🎓 Academia Hideki</h2>
+        <p style="font-size: 13px; color: var(--muted); margin: 0;">
+          Material de apoyo para el entrenamiento de nuevos estudiantes.
+        </p>
+      </div>
+
+      <div class="card" style="border: 2px solid #FF7BA3;">
+        <h3 style="font-size: 16px;">Módulo 1: Uso de Caja y Atención</h3>
+        <div class="video-frame-wrap">
+          <iframe id="vid-mod-1" src="https://www.youtube.com/embed/T0Jqdjbjeho" title="Módulo 1: Uso de Caja y Atención" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+      </div>
+
+      <div class="card" style="border: 2px solid #FF7BA3;">
+        <h3 style="font-size: 16px;">Módulo 2: Preparación de Matcha</h3>
+        <div class="video-frame-wrap">
+          <iframe id="vid-mod-2" src="https://www.youtube.com/embed/n3_v1wz3NfE" title="Módulo 2: Preparación de Matcha" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 5: GESTIONAR EQUIPO (SOLO ADMIN / SUPERADMIN) -->
     <div id="tab-admin" class="container hidden">
       <div class="card">
         <div class="switch-row">
@@ -560,15 +674,23 @@
     <!-- BARRA INFERIOR -->
     <div class="bottom-nav">
       <button class="nav-btn active" id="nav-turnos" onclick="cambiarTab('turnos')">
-        <span style="font-size: 18px;">📅</span>
+        <span style="font-size: 17px;">📅</span>
         <span>Turnos</span>
       </button>
       <button class="nav-btn" id="nav-inventario" onclick="cambiarTab('inventario')">
-        <span style="font-size: 18px;">📦</span>
+        <span style="font-size: 17px;">📦</span>
         <span>Inventario</span>
       </button>
+      <button class="nav-btn" id="nav-marketing" onclick="cambiarTab('marketing')">
+        <span style="font-size: 17px;">📱</span>
+        <span>Marketing</span>
+      </button>
+      <button class="nav-btn" id="nav-academia" onclick="cambiarTab('academia')">
+        <span style="font-size: 17px;">🎓</span>
+        <span>Academia</span>
+      </button>
       <button class="nav-btn hidden" id="nav-admin" onclick="cambiarTab('admin')">
-        <span style="font-size: 18px;">👥</span>
+        <span style="font-size: 17px;">👥</span>
         <span>Equipo</span>
       </button>
     </div>
@@ -584,27 +706,24 @@
   </div>
 
   <script>
-    // 1. Conexión a Supabase (mismas credenciales de GestorSupabase.cs)
     const SUPABASE_URL = "https://wsaondbvbgmzughcpydm.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndzYW9uZGJ2YmdtenVnaGNweWRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjE2OTAsImV4cCI6MjEwOTgzNzY5MH0.ADny11HoFFKUhTHWWV5vpyYsdyMQauF6ul6KJhXMEyY";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Registrar Service Worker para instalación PWA en iOS y Android
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
-    // Estado global
     let usuarioActivo = null;
     let rolActivo = "empleado";
     let mesActual = new Date();
     let fechaSeleccionadaStr = "";
     let mapaTurnos = {};
     let listaInventario = [];
+    let archivoFotoMarketing = null;
     let timerInactividad = null;
     let intervaloSeguridad = null;
 
-    // Reiniciar temporizador de 5 minutos ante cualquier interacción
     ["click", "touchstart", "keydown"].forEach(evt => {
       document.addEventListener(evt, () => {
         if (usuarioActivo) reiniciarInactividad();
@@ -743,11 +862,9 @@
       await cargarInventario();
       await cargarNotas();
 
-      // Verificación periódica de expulsión en vivo
       clearInterval(intervaloSeguridad);
       intervaloSeguridad = setInterval(verificarUsuarioActivo, 15000);
 
-      // Suscripción Realtime a Turnos e Inventario
       db.channel("pwa-hideki-live")
         .on("postgres_changes", { event: "*", schema: "public", table: "turnos" }, () => cargarTurnos())
         .on("postgres_changes", { event: "*", schema: "public", table: "inventario" }, () => cargarInventario())
@@ -782,13 +899,76 @@
 
     function cambiarTab(tab) {
       verificarUsuarioActivo();
-      ["turnos", "inventario", "admin"].forEach(t => {
+      ["turnos", "inventario", "marketing", "academia", "admin"].forEach(t => {
         document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
         document.getElementById("nav-" + t).classList.toggle("active", t === tab);
       });
+      if (tab !== "academia") {
+        ["vid-mod-1", "vid-mod-2"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.src = el.src;
+        });
+      }
       if (tab === "turnos") cargarTurnos();
       if (tab === "inventario") { cargarInventario(); cargarNotas(); }
       if (tab === "admin") cargarPanelAdmin();
+    }
+
+    // --- MÓDULO MARKETING ---
+    function previsualizarFotoMarketing(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      archivoFotoMarketing = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById("mkt-preview-img").src = e.target.result;
+        document.getElementById("mkt-preview-container").classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function quitarFotoMarketing() {
+      archivoFotoMarketing = null;
+      document.getElementById("mkt-foto-input").value = "";
+      document.getElementById("mkt-preview-img").src = "";
+      document.getElementById("mkt-preview-container").classList.add("hidden");
+    }
+
+    async function compartirPromocion() {
+      const texto = document.getElementById("mkt-texto").value.trim();
+
+      if (!texto && !archivoFotoMarketing) {
+        alert("Debes escribir un texto o seleccionar una foto primero.");
+        return;
+      }
+
+      const titulo = texto || "Publicación de Hideki Coffee";
+
+      try {
+        if (archivoFotoMarketing && navigator.canShare && navigator.canShare({ files: [archivoFotoMarketing] })) {
+          await navigator.share({
+            title: titulo,
+            text: texto,
+            files: [archivoFotoMarketing]
+          });
+        } else if (navigator.share) {
+          await navigator.share({
+            title: "Publicación de Hideki Coffee",
+            text: texto
+          });
+        } else {
+          if (texto && navigator.clipboard) {
+            await navigator.clipboard.writeText(texto);
+            alert("Texto copiado al portapapeles. Pégalo en Instagram o WhatsApp para publicar.");
+          } else {
+            alert("Tu navegador no permite compartir directo; copia el texto y súbelo en tus redes.");
+          }
+        }
+      } catch (err) {
+        if (err && err.name !== "AbortError") {
+          alert("No se pudo abrir el menú de compartir: " + err.message);
+        }
+      }
     }
 
     // --- MÓDULO TURNOS ---
@@ -1200,7 +1380,6 @@
         .replace(/"/g, "&quot;");
     }
 
-    // Restaurar sesión si el usuario no cerró sesión manualmente
     window.addEventListener("DOMContentLoaded", () => {
       const savedCorreo = localStorage.getItem("hideki_correo");
       const savedRol = localStorage.getItem("hideki_rol");
