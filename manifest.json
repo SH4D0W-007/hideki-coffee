@@ -1,0 +1,21 @@
+{
+  "name": "Hideki Coffee - Gestión Interna",
+  "short_name": "Hideki Coffee",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FDF0F3",
+  "theme_color": "#E56B86",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Hideki Coffee - Gestión Interna</title>
+
+  <!-- Configuración PWA para iOS (iPhone / iPad) y Android -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Hideki Coffee" />
+  <meta name="theme-color" content="#E56B86" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <!-- Cliente oficial de Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg: #FDF0F3;
+      --card: #FFFFFF;
+      --primary: #E56B86;
+      --primary-dark: #D15672;
+      --border: #F3D1D8;
+      --text: #4A3B32;
+      --muted: #8D7B74;
+      --green: #2E7D32;
+      --green-soft: #5CB85C;
+      --amber: #F0AD4E;
+      --red: #D9534F;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(74px + env(safe-area-inset-bottom));
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Encabezado superior */
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .topbar-title {
+      font-weight: 800;
+      font-size: 17px;
+      color: var(--primary);
+    }
+
+    .topbar-user {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Tarjetas y formularios */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    h2, h3 {
+      margin: 0 0 10px 0;
+      color: var(--text);
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"] {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #FFF9FA;
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      background: #FFFFFF;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    button:active { opacity: 0.8; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      width: 100%;
+    }
+
+    .btn-secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      width: 100%;
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: #FFFFFF;
+    }
+
+    .btn-success {
+      background: var(--green);
+      color: #FFFFFF;
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Calendario mensual */
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .cal-month {
+      font-weight: 800;
+      font-size: 15px;
+      text-transform: capitalize;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .cal-dow {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      background: #FFF9FA;
+      border: 1px solid transparent;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .cal-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .cal-day.selected {
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 800;
+    }
+
+    .cal-day.has-shift::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+      position: absolute;
+      bottom: 4px;
+    }
+
+    .cal-day.selected.has-shift::after {
+      background: #FFFFFF;
+    }
+
+    /* Inventario */
+    .inv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    .inv-info { flex: 1; min-width: 0; }
+
+    .inv-name {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      font-size: 18px;
+      border-radius: 8px;
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .qty-val {
+      min-width: 26px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    /* Notas / Feedback */
+    .note-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #FFF9FA;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .note-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .note-item.done .note-check {
+      background: var(--green-soft);
+      border-color: var(--green-soft);
+    }
+
+    .note-item.done .note-text {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+
+    /* Switch toggle */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #D6C7C2;
+      transition: .2s;
+      border-radius: 26px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(22px); }
+
+    /* Barra inferior de navegación */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+
+    .nav-btn {
+      flex: 1;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    /* Modal de historial */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-box {
+      background: var(--card);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+
+    .modal-body {
+      overflow-y: auto;
+      font-size: 13px;
+      white-space: pre-line;
+      margin: 10px 0;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PANTALLA DE LOGIN -->
+  <div id="view-login" class="container" style="padding-top: 36px;">
+    <div class="card" style="text-align: center;">
+      <div style="font-size: 36px; margin-bottom: 6px;">☕</div>
+      <h2 style="color: var(--primary); margin-bottom: 4px;">Hideki Coffee</h2>
+      <p style="font-size: 13px; color: var(--muted); margin: 0 0 18px 0;">Sistema Interno de Turnos e Inventario</p>
+
+      <div style="text-align: left;">
+        <label>Correo electrónico</label>
+        <input type="email" id="login-correo" placeholder="usuario@hideki.cl" autocomplete="email" />
+
+        <label>Contraseña</label>
+        <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+
+      <button class="btn-primary" onclick="iniciarSesion()">Iniciar Sesión</button>
+      <div style="height: 10px;"></div>
+      <button class="btn-outline" onclick="mostrarRegistro(true)">Crear cuenta de trabajador</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA DE REGISTRO -->
+  <div id="view-registro" class="container hidden" style="padding-top: 28px;">
+    <div class="card">
+      <h2 style="color: var(--primary);">Registro de Equipo</h2>
+      <p style="font-size: 12px; color: var(--muted); margin-top: 0;">Solicita la llave maestra a la administración para crear tu acceso.</p>
+
+      <label>Llave Maestra de Empresa</label>
+      <input type="text" id="reg-llave" placeholder="Ingresa la clave del local" />
+
+      <label>Correo electrónico</label>
+      <input type="email" id="reg-correo" placeholder="tu.correo@gmail.com" />
+
+      <label>Crea una contraseña</label>
+      <input type="password" id="reg-pass" placeholder="Mínimo 4 caracteres" />
+
+      <button class="btn-primary" onclick="registrarCuenta()">Crear Cuenta</button>
+      <div style="height: 10px;"></div>
+      <button class="btn-secondary" style="width: 100%;" onclick="mostrarRegistro(false)">Volver al inicio de sesión</button>
+    </div>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="view-app" class="hidden">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Hideki Coffee</div>
+        <div class="topbar-user" id="header-user-info">Conectado</div>
+      </div>
+      <button class="btn-secondary btn-sm" onclick="cerrarSesion(false)">Salir</button>
+    </div>
+
+    <!-- MÓDULO 1: TURNOS -->
+    <div id="tab-turnos" class="container">
+      <div class="card">
+        <div class="cal-header">
+          <button class="btn-secondary btn-sm" onclick="cambiarMes(-1)">◀</button>
+          <div class="cal-month" id="cal-titulo-mes">Mes</div>
+          <button class="btn-secondary btn-sm" onclick="cambiarMes(1)">▶</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+
+      <div class="card">
+        <h3 id="turno-dia-titulo">Selecciona un día en el calendario</h3>
+
+        <label>Horario asignado</label>
+        <input type="text" id="turno-horario" placeholder="Ej: 09:00 a 18:00" />
+
+        <label>Personal en turno</label>
+        <input type="text" id="turno-personal" placeholder="Ej: Juan (Caja), Maxi (Barra)" />
+
+        <button class="btn-primary" onclick="guardarTurno()">Guardar Turno</button>
+        <div style="height: 10px;"></div>
+        <button class="btn-outline" onclick="verHistorial('Turnos')">Ver Historial de Turnos (Top 20)</button>
+      </div>
+    </div>
+
+    <!-- MÓDULO 2: INVENTARIO -->
+    <div id="tab-inventario" class="container hidden">
+      <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+        <button class="btn-primary" style="flex: 1;" onclick="agregarInsumo()">+ Nuevo Insumo</button>
+        <button class="btn-outline" style="flex: 1;" onclick="verHistorial('Inventario')">Historial (Top 20)</button>
+      </div>
+
+      <div id="lista-inventario"></div>
+
+      <button class="btn-success" style="width: 100%; margin-bottom: 16px;" onclick="guardarCambiosInventario()">Guardar Cambios de Stock</button>
+
+      <div class="card">
+        <h3>Notas y Recordatorios de Cocina</h3>
+        <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+          <input type="text" id="nota-input" placeholder="Ej: Pedir leche sin lactosa..." style="margin-bottom: 0;" />
+          <button class="btn-primary" style="width: auto;" onclick="publicarNota()">Publicar</button>
+        </div>
+        <div id="lista-notas"></div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 3: GESTIONAR EQUIPO (SOLO ADMIN / SUPERADMIN) -->
+    <div id="tab-admin" class="container hidden">
+      <div class="card">
+        <div class="switch-row">
+          <div>
+            <div style="font-weight: 700; font-size: 14px;">Permitir nuevos registros</div>
+            <div style="font-size: 12px; color: var(--muted);">Desactívalo para cerrar la creación de cuentas</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="admin-switch-registro" onchange="toggleRegistroAbierto()" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight: 700; font-size: 14px;">Llave Maestra de Registro</div>
+        <div style="font-size: 12px; color: var(--muted); margin-bottom: 10px;">Clave que piden los trabajadores nuevos para registrarse</div>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="admin-llave-maestra" placeholder="Ej: HIDEKI2026" style="margin-bottom: 0;" />
+          <button class="btn-primary" style="width: auto;" onclick="guardarLlaveMaestra()">Guardar</button>
+        </div>
+      </div>
+
+      <h3 style="margin: 6px 0 10px 4px;">Usuarios Registrados</h3>
+      <div id="lista-usuarios"></div>
+    </div>
+
+    <!-- BARRA INFERIOR -->
+    <div class="bottom-nav">
+      <button class="nav-btn active" id="nav-turnos" onclick="cambiarTab('turnos')">
+        <span style="font-size: 18px;">📅</span>
+        <span>Turnos</span>
+      </button>
+      <button class="nav-btn" id="nav-inventario" onclick="cambiarTab('inventario')">
+        <span style="font-size: 18px;">📦</span>
+        <span>Inventario</span>
+      </button>
+      <button class="nav-btn hidden" id="nav-admin" onclick="cambiarTab('admin')">
+        <span style="font-size: 18px;">👥</span>
+        <span>Equipo</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL PARA HISTORIALES -->
+  <div id="modal-historial" class="modal-backdrop hidden" onclick="cerrarModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 id="modal-titulo" style="color: var(--primary);">Historial</h3>
+      <div class="modal-body" id="modal-contenido"></div>
+      <button class="btn-primary" onclick="document.getElementById('modal-historial').classList.add('hidden')">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. Conexión a Supabase (mismas credenciales de GestorSupabase.cs)
+    const SUPABASE_URL = "https://wsaondbvbgmzughcpydm.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndzYW9uZGJ2YmdtenVnaGNweWRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjE2OTAsImV4cCI6MjEwOTgzNzY5MH0.ADny11HoFFKUhTHWWV5vpyYsdyMQauF6ul6KJhXMEyY";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // Registrar Service Worker para instalación PWA en iOS y Android
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    // Estado global
+    let usuarioActivo = null;
+    let rolActivo = "empleado";
+    let mesActual = new Date();
+    let fechaSeleccionadaStr = "";
+    let mapaTurnos = {};
+    let listaInventario = [];
+    let timerInactividad = null;
+    let intervaloSeguridad = null;
+
+    // Reiniciar temporizador de 5 minutos ante cualquier interacción
+    ["click", "touchstart", "keydown"].forEach(evt => {
+      document.addEventListener(evt, () => {
+        if (usuarioActivo) reiniciarInactividad();
+      }, { passive: true });
+    });
+
+    function reiniciarInactividad() {
+      clearTimeout(timerInactividad);
+      timerInactividad = setTimeout(() => {
+        alert("Sesión cerrada automáticamente tras 5 minutos de inactividad.");
+        cerrarSesion(true);
+      }, 5 * 60 * 1000);
+    }
+
+    function mostrarRegistro(ver) {
+      document.getElementById("view-login").classList.toggle("hidden", ver);
+      document.getElementById("view-registro").classList.toggle("hidden", !ver);
+    }
+
+    async function iniciarSesion() {
+      const correo = document.getElementById("login-correo").value.trim().toLowerCase();
+      const pass = document.getElementById("login-pass").value;
+
+      if (!correo || !pass) {
+        alert("Ingresa tu correo y contraseña.");
+        return;
+      }
+
+      const bloqueoHasta = Number(localStorage.getItem("bloqueo_" + correo) || 0);
+      if (Date.now() < bloqueoHasta) {
+        const mins = Math.ceil((bloqueoHasta - Date.now()) / 60000);
+        alert(`Cuenta bloqueada por intentos fallidos. Intenta en ${mins} minutos.`);
+        return;
+      }
+
+      const { data, error } = await db.from("usuarios").select("*").eq("correo", correo).limit(1);
+      if (error) {
+        alert("Error de conexión: " + error.message);
+        return;
+      }
+
+      const user = data && data[0];
+      if (!user) {
+        alert("No existe ninguna cuenta registrada con este correo.");
+        return;
+      }
+
+      if (!user.activo) {
+        alert("Tu cuenta ha sido desactivada por el administrador.");
+        return;
+      }
+
+      if (user.password !== pass) {
+        let intentos = Number(localStorage.getItem("intentos_" + correo) || 0) + 1;
+        localStorage.setItem("intentos_" + correo, intentos);
+        if (intentos >= 3) {
+          localStorage.setItem("bloqueo_" + correo, Date.now() + 15 * 60 * 1000);
+          alert("Has fallado 3 veces. La cuenta ha sido bloqueada por 15 minutos.");
+        } else {
+          alert(`Contraseña incorrecta. Te quedan ${3 - intentos} intentos.`);
+        }
+        return;
+      }
+
+      localStorage.removeItem("intentos_" + correo);
+      localStorage.removeItem("bloqueo_" + correo);
+
+      usuarioActivo = user.correo;
+      rolActivo = user.rol || "empleado";
+      localStorage.setItem("hideki_correo", usuarioActivo);
+      localStorage.setItem("hideki_rol", rolActivo);
+
+      entrarAlSistema();
+    }
+
+    async function registrarCuenta() {
+      const llaveIngresada = document.getElementById("reg-llave").value.trim();
+      const correo = document.getElementById("reg-correo").value.trim().toLowerCase();
+      const pass = document.getElementById("reg-pass").value;
+
+      if (!llaveIngresada || !correo || !pass) {
+        alert("Debes completar todos los campos.");
+        return;
+      }
+
+      const { data: cfgData } = await db.from("config_app").select("*").eq("id", 1).limit(1);
+      const cfg = cfgData && cfgData[0];
+
+      if (cfg && cfg.registro_abierto === false) {
+        alert("El administrador ha deshabilitado la creación de nuevas cuentas.");
+        return;
+      }
+
+      const llaveValida = (cfg && cfg.llave_maestra && cfg.llave_maestra.trim()) ? cfg.llave_maestra.trim() : "HIDEKI2026";
+      if (llaveIngresada !== llaveValida) {
+        alert("Acceso denegado: la llave maestra es incorrecta.");
+        return;
+      }
+
+      const { data: existente } = await db.from("usuarios").select("id").eq("correo", correo).limit(1);
+      if (existente && existente.length > 0) {
+        alert("Este correo ya tiene una cuenta registrada.");
+        return;
+      }
+
+      const { error } = await db.from("usuarios").insert([{
+        correo: correo,
+        password: pass,
+        rol: "empleado",
+        activo: true
+      }]);
+
+      if (error) {
+        alert("No se pudo registrar la cuenta: " + error.message);
+        return;
+      }
+
+      alert("Cuenta creada correctamente. Ya puedes iniciar sesión.");
+      document.getElementById("reg-llave").value = "";
+      document.getElementById("reg-correo").value = "";
+      document.getElementById("reg-pass").value = "";
+      mostrarRegistro(false);
+    }
+
+    async function entrarAlSistema() {
+      document.getElementById("view-login").classList.add("hidden");
+      document.getElementById("view-registro").classList.add("hidden");
+      document.getElementById("view-app").classList.remove("hidden");
+
+      document.getElementById("header-user-info").textContent = `${usuarioActivo} (${rolActivo})`;
+      document.getElementById("nav-admin").classList.toggle("hidden", !(rolActivo === "admin" || rolActivo === "superadmin"));
+
+      reiniciarInactividad();
+      seleccionarHoy();
+      await cargarTurnos();
+      await cargarInventario();
+      await cargarNotas();
+
+      // Verificación periódica de expulsión en vivo
+      clearInterval(intervaloSeguridad);
+      intervaloSeguridad = setInterval(verificarUsuarioActivo, 15000);
+
+      // Suscripción Realtime a Turnos e Inventario
+      db.channel("pwa-hideki-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "turnos" }, () => cargarTurnos())
+        .on("postgres_changes", { event: "*", schema: "public", table: "inventario" }, () => cargarInventario())
+        .on("postgres_changes", { event: "*", schema: "public", table: "historial" }, () => cargarNotas())
+        .subscribe();
+    }
+
+    async function verificarUsuarioActivo() {
+      if (!usuarioActivo) return;
+      const { data } = await db.from("usuarios").select("activo, rol").eq("correo", usuarioActivo).limit(1);
+      const u = data && data[0];
+      if (u && !u.activo) {
+        alert("Tu acceso ha sido desactivado por el administrador.");
+        cerrarSesion(true);
+      }
+    }
+
+    function cerrarSesion(silencioso) {
+      clearTimeout(timerInactividad);
+      clearInterval(intervaloSeguridad);
+      usuarioActivo = null;
+      rolActivo = "empleado";
+      localStorage.removeItem("hideki_correo");
+      localStorage.removeItem("hideki_rol");
+
+      document.getElementById("view-app").classList.add("hidden");
+      document.getElementById("view-login").classList.remove("hidden");
+      if (!silencioso) {
+        document.getElementById("login-pass").value = "";
+      }
+    }
+
+    function cambiarTab(tab) {
+      verificarUsuarioActivo();
+      ["turnos", "inventario", "admin"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("nav-" + t).classList.toggle("active", t === tab);
+      });
+      if (tab === "turnos") cargarTurnos();
+      if (tab === "inventario") { cargarInventario(); cargarNotas(); }
+      if (tab === "admin") cargarPanelAdmin();
+    }
+
+    // --- MÓDULO TURNOS ---
+    function formatearFecha(d) {
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function normalizarFechaStr(s) {
+      if (!s) return "";
+      const limpio = s.trim().replace(/-/g, "/");
+      const partes = limpio.split("/");
+      if (partes.length !== 3) return limpio;
+      if (partes[0].length === 4) {
+        return `${partes[2].padStart(2, "0")}/${partes[1].padStart(2, "0")}/${partes[0]}`;
+      }
+      return `${partes[0].padStart(2, "0")}/${partes[1].padStart(2, "0")}/${partes[2]}`;
+    }
+
+    function ahoraFormateado() {
+      const n = new Date();
+      const dd = String(n.getDate()).padStart(2, "0");
+      const mm = String(n.getMonth() + 1).padStart(2, "0");
+      const hh = String(n.getHours()).padStart(2, "0");
+      const min = String(n.getMinutes()).padStart(2, "0");
+      return `${dd}/${mm} ${hh}:${min}`;
+    }
+
+    function seleccionarHoy() {
+      const hoy = new Date();
+      mesActual = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+      seleccionarDia(formatearFecha(hoy));
+    }
+
+    function cambiarMes(delta) {
+      mesActual = new Date(mesActual.getFullYear(), mesActual.getMonth() + delta, 1);
+      renderCalendario();
+    }
+
+    function renderCalendario() {
+      const year = mesActual.getFullYear();
+      const month = mesActual.getMonth();
+      const nombreMes = mesActual.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+      document.getElementById("cal-titulo-mes").textContent = nombreMes;
+
+      const grid = document.getElementById("cal-grid");
+      grid.innerHTML = "";
+
+      ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].forEach(d => {
+        const el = document.createElement("div");
+        el.className = "cal-dow";
+        el.textContent = d;
+        grid.appendChild(el);
+      });
+
+      const primerDia = new Date(year, month, 1);
+      const offset = (primerDia.getDay() + 6) % 7;
+      const diasEnMes = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < offset; i++) {
+        const empty = document.createElement("div");
+        empty.className = "cal-day empty";
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= diasEnMes; d++) {
+        const fechaObj = new Date(year, month, d);
+        const fStr = formatearFecha(fechaObj);
+        const btn = document.createElement("div");
+        btn.className = "cal-day";
+        if (fStr === fechaSeleccionadaStr) btn.classList.add("selected");
+        if (mapaTurnos[fStr] && (mapaTurnos[fStr].hora_inicio || mapaTurnos[fStr].trabajador)) {
+          btn.classList.add("has-shift");
+        }
+        btn.textContent = d;
+        btn.onclick = () => seleccionarDia(fStr);
+        grid.appendChild(btn);
+      }
+    }
+
+    async function seleccionarDia(fStr) {
+      fechaSeleccionadaStr = fStr;
+      document.getElementById("turno-dia-titulo").textContent = `Turno del: ${fStr}`;
+      const info = mapaTurnos[fStr] || { hora_inicio: "", trabajador: "" };
+      document.getElementById("turno-horario").value = info.hora_inicio || "";
+      document.getElementById("turno-personal").value = info.trabajador || "";
+      renderCalendario();
+      await cargarTurnos();
+    }
+
+    async function cargarTurnos() {
+      const { data } = await db.from("turnos").select("*").order("id", { ascending: true });
+      if (!data) return;
+
+      mapaTurnos = {};
+      data.forEach(item => {
+        const key = normalizarFechaStr(item.dia_semana);
+        mapaTurnos[key] = item;
+      });
+
+      if (fechaSeleccionadaStr && mapaTurnos[fechaSeleccionadaStr]) {
+        document.getElementById("turno-horario").value = mapaTurnos[fechaSeleccionadaStr].hora_inicio || "";
+        document.getElementById("turno-personal").value = mapaTurnos[fechaSeleccionadaStr].trabajador || "";
+      }
+      renderCalendario();
+    }
+
+    async function guardarTurno() {
+      if (!fechaSeleccionadaStr) {
+        alert("Selecciona un día en el calendario primero.");
+        return;
+      }
+
+      const horario = document.getElementById("turno-horario").value.trim();
+      const personal = document.getElementById("turno-personal").value.trim();
+      const horaAhora = ahoraFormateado();
+
+      const existente = mapaTurnos[fechaSeleccionadaStr];
+      if (existente && existente.id) {
+        await db.from("turnos").update({
+          dia_semana: fechaSeleccionadaStr,
+          hora_inicio: horario,
+          trabajador: personal,
+          rol: usuarioActivo,
+          hora_fin: horaAhora
+        }).eq("id", existente.id);
+      } else {
+        await db.from("turnos").insert([{
+          dia_semana: fechaSeleccionadaStr,
+          hora_inicio: horario,
+          trabajador: personal,
+          rol: usuarioActivo,
+          hora_fin: horaAhora
+        }]);
+      }
+
+      const detalle = `[${horaAhora}] ${usuarioActivo} (Turnos): Actualizó turno del Día ${fechaSeleccionadaStr}:\n- Horario: ${horario}\n- Personal: ${personal}`;
+      await db.from("historial").insert([{
+        fecha: horaAhora,
+        modulo: "Turnos",
+        detalle: detalle
+      }]);
+
+      await cargarTurnos();
+      alert("Turno y historial sincronizados correctamente.");
+    }
+
+    // --- MÓDULO INVENTARIO ---
+    async function cargarInventario() {
+      const { data } = await db.from("inventario").select("*").order("id", { ascending: true });
+      if (!data) return;
+
+      listaInventario = data.map(x => ({
+        id: x.id,
+        nombre_producto: x.nombre_producto,
+        cantidad: x.cantidad,
+        cantidadAnterior: x.cantidad
+      }));
+      renderInventario();
+    }
+
+    function renderInventario() {
+      const cont = document.getElementById("lista-inventario");
+      cont.innerHTML = "";
+
+      listaInventario.forEach((item, idx) => {
+        let estado = "Stock normal";
+        let color = "#5CB85C";
+        if (item.cantidad === 0) { estado = "¡Agotado!"; color = "#D9534F"; }
+        else if (item.cantidad <= 5) { estado = "Stock bajo"; color = "#F0AD4E"; }
+
+        const row = document.createElement("div");
+        row.className = "inv-row";
+        row.innerHTML = `
+          <div class="inv-info">
+            <div class="inv-name">${escapeHtml(item.nombre_producto)}</div>
+            <span class="badge" style="background:${color};">${estado}</span>
+          </div>
+          <div class="qty-controls">
+            <button class="qty-btn" onclick="cambiarCantidad(${idx}, -1)">−</button>
+            <span class="qty-val">${item.cantidad}</span>
+            <button class="qty-btn" onclick="cambiarCantidad(${idx}, 1)">+</button>
+            <button class="btn-danger btn-sm" onclick="eliminarInsumo(${idx})">✕</button>
+          </div>
+        `;
+        cont.appendChild(row);
+      });
+    }
+
+    function cambiarCantidad(idx, delta) {
+      const nuevo = listaInventario[idx].cantidad + delta;
+      if (nuevo >= 0) {
+        listaInventario[idx].cantidad = nuevo;
+        renderInventario();
+      }
+    }
+
+    async function agregarInsumo() {
+      const nombre = prompt("Ingresa el nombre y unidad (ej: Azúcar (kg)):");
+      if (!nombre || !nombre.trim()) return;
+
+      const cantStr = prompt(`¿Cuántas unidades hay de '${nombre.trim()}'?`, "0");
+      if (cantStr === null) return;
+      const cant = parseInt(cantStr, 10);
+      if (isNaN(cant) || cant < 0) {
+        alert("Ingresa un número válido mayor o igual a 0.");
+        return;
+      }
+
+      await db.from("inventario").insert([{
+        nombre_producto: nombre.trim(),
+        cantidad: cant
+      }]);
+
+      const horaAhora = ahoraFormateado();
+      await db.from("historial").insert([{
+        fecha: horaAhora,
+        modulo: "Inventario",
+        detalle: `[${horaAhora}] ${usuarioActivo} (Inventario): Agregó nuevo insumo '${nombre.trim()}' con stock inicial de ${cant}`
+      }]);
+
+      await cargarInventario();
+    }
+
+    async function eliminarInsumo(idx) {
+      const item = listaInventario[idx];
+      if (!confirm(`¿Eliminar '${item.nombre_producto}' del inventario?`)) return;
+
+      await db.from("inventario").delete().eq("id", item.id);
+      const horaAhora = ahoraFormateado();
+      await db.from("historial").insert([{
+        fecha: horaAhora,
+        modulo: "Inventario",
+        detalle: `[${horaAhora}] ${usuarioActivo} (Inventario): Eliminó el insumo '${item.nombre_producto}' (tenía stock: ${item.cantidad})`
+      }]);
+
+      await cargarInventario();
+    }
+
+    async function guardarCambiosInventario() {
+      const cambios = [];
+      for (const item of listaInventario) {
+        if (item.cantidad !== item.cantidadAnterior) {
+          await db.from("inventario").update({ cantidad: item.cantidad }).eq("id", item.id);
+          cambios.push(`- ${item.nombre_producto}: cambió de ${item.cantidadAnterior} a ${item.cantidad}`);
+          item.cantidadAnterior = item.cantidad;
+        }
+      }
+
+      if (cambios.length === 0) {
+        alert("No se detectaron cambios en las cantidades.");
+        return;
+      }
+
+      const horaAhora = ahoraFormateado();
+      await db.from("historial").insert([{
+        fecha: horaAhora,
+        modulo: "Inventario",
+        detalle: `[${horaAhora}] ${usuarioActivo} (Inventario): Actualizó stock:\n${cambios.join("\n")}`
+      }]);
+
+      alert("Inventario y historial sincronizados con Supabase.");
+    }
+
+    // --- NOTAS / FEEDBACK ---
+    async function cargarNotas() {
+      const { data } = await db.from("historial").select("*").eq("modulo", "Feedback").order("id", { ascending: false });
+      const cont = document.getElementById("lista-notas");
+      cont.innerHTML = "";
+      (data || []).forEach(n => {
+        const div = document.createElement("div");
+        div.className = "note-item";
+        div.innerHTML = `
+          <div class="note-check"></div>
+          <div class="note-text" style="font-size: 13px;">${escapeHtml(n.detalle)}</div>
+        `;
+        div.onclick = async () => {
+          div.classList.add("done");
+          div.querySelector(".note-check").textContent = "✓";
+          await new Promise(r => setTimeout(r, 350));
+          await db.from("historial").delete().eq("id", n.id);
+          await cargarNotas();
+        };
+        cont.appendChild(div);
+      });
+    }
+
+    async function publicarNota() {
+      const input = document.getElementById("nota-input");
+      const texto = input.value.trim();
+      if (!texto) return;
+
+      const horaAhora = ahoraFormateado();
+      await db.from("historial").insert([{
+        fecha: horaAhora,
+        modulo: "Feedback",
+        detalle: `[${horaAhora}] ${usuarioActivo} (Feedback): ${texto}`
+      }]);
+
+      input.value = "";
+      await cargarNotas();
+    }
+
+    // --- HISTORIALES ---
+    async function verHistorial(modulo) {
+      const { data } = await db.from("historial")
+        .select("*")
+        .eq("modulo", modulo)
+        .order("id", { ascending: false })
+        .limit(20);
+
+      document.getElementById("modal-titulo").textContent = `Historial de ${modulo} (Top 20)`;
+      document.getElementById("modal-contenido").textContent =
+        (data && data.length > 0)
+          ? data.map(x => x.detalle).join("\n\n")
+          : `Aún no hay movimientos de ${modulo.toLowerCase()} registrados.`;
+      document.getElementById("modal-historial").classList.remove("hidden");
+    }
+
+    function cerrarModal(e) {
+      if (e.target.id === "modal-historial") {
+        document.getElementById("modal-historial").classList.add("hidden");
+      }
+    }
+
+    // --- PANEL ADMIN ---
+    async function cargarPanelAdmin() {
+      const { data: cfgData } = await db.from("config_app").select("*").eq("id", 1).limit(1);
+      const cfg = cfgData && cfgData[0];
+      if (cfg) {
+        document.getElementById("admin-switch-registro").checked = !!cfg.registro_abierto;
+        document.getElementById("admin-llave-maestra").value = cfg.llave_maestra || "HIDEKI2026";
+      }
+
+      const { data: users } = await db.from("usuarios").select("*").order("correo", { ascending: true });
+      const cont = document.getElementById("lista-usuarios");
+      cont.innerHTML = "";
+
+      (users || []).forEach(u => {
+        const esSuper = u.rol === "superadmin";
+        const esAdmin = u.rol === "admin";
+        const textoRol = esSuper ? "Rol: Super Admin (Creador)" : (esAdmin ? "Rol: Administrador" : "Rol: Empleado");
+
+        let mostrarBotones = true;
+        if (u.correo === usuarioActivo || esSuper) mostrarBotones = false;
+        else if (esAdmin && rolActivo !== "superadmin") mostrarBotones = false;
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:14px; word-break:break-all;">${escapeHtml(u.correo)}</strong>
+            <span style="font-size:12px; font-weight:700; color:${u.activo ? "#2E7D32" : "#D9534F"};">
+              ${u.activo ? "● Activo" : "● Expulsado"}
+            </span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:${mostrarBotones ? "10px" : "0"};">${textoRol}</div>
+          ${mostrarBotones ? `
+            <div style="display:flex; gap:8px;">
+              <button class="btn-secondary btn-sm" style="flex:1;" onclick="cambiarRolUsuario('${u.correo}', '${esAdmin ? "empleado" : "admin"}')">
+                ${esAdmin ? "Quitar Admin" : "Hacer Admin"}
+              </button>
+              <button class="${u.activo ? "btn-danger" : "btn-success"} btn-sm" style="flex:1;" onclick="expulsarReactivarUsuario('${u.correo}', ${!u.activo})">
+                ${u.activo ? "Expulsar" : "Reactivar"}
+              </button>
+            </div>
+          ` : ""}
+        `;
+        cont.appendChild(card);
+      });
+    }
+
+    async function toggleRegistroAbierto() {
+      const abierto = document.getElementById("admin-switch-registro").checked;
+      await db.from("config_app").update({ registro_abierto: abierto }).eq("id", 1);
+    }
+
+    async function guardarLlaveMaestra() {
+      const nueva = document.getElementById("admin-llave-maestra").value.trim();
+      if (nueva.length < 4) {
+        alert("La llave maestra debe tener al menos 4 caracteres.");
+        return;
+      }
+      if (!confirm(`¿Actualizar la llave maestra de registro a "${nueva}"?`)) return;
+      await db.from("config_app").update({ llave_maestra: nueva }).eq("id", 1);
+      alert(`Llave maestra actualizada a "${nueva}".`);
+    }
+
+    async function cambiarRolUsuario(correo, nuevoRol) {
+      if (!confirm(`¿Cambiar el rol de ${correo} a ${nuevoRol}?`)) return;
+      await db.from("usuarios").update({ rol: nuevoRol }).eq("correo", correo);
+      await cargarPanelAdmin();
+    }
+
+    async function expulsarReactivarUsuario(correo, nuevoEstado) {
+      const msg = nuevoEstado ? `¿Reactivar el acceso de ${correo}?` : `¿Expulsar a ${correo} del sistema?`;
+      if (!confirm(msg)) return;
+      await db.from("usuarios").update({ activo: nuevoEstado }).eq("correo", correo);
+      await cargarPanelAdmin();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Restaurar sesión si el usuario no cerró sesión manualmente
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedCorreo = localStorage.getItem("hideki_correo");
+      const savedRol = localStorage.getItem("hideki_rol");
+      if (savedCorreo) {
+        usuarioActivo = savedCorreo;
+        rolActivo = savedRol || "empleado";
+        entrarAlSistema();
+      }
+    });
+  </script>
+</body>
+</html>
